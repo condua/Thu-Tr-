@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "Listing": {
+      "title": "Listing",
+      "description": "A rental property listing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "location": { "type": "string" },
+        "address": { "type": "string" },
+        "type": { "type": "string", "enum": ["room", "house", "apartment"] },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "amenities": { "type": "array", "items": { "type": "string" } },
+        "landlordId": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "area": { "type": "number" },
+        "contactPhone": { "type": "string" }
+      },
+      "required": ["title", "price", "location", "landlordId", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["tenant", "landlord", "admin"] },
+        "phoneNumber": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/listings/{listingId}": {
+      "schema": "Listing",
+      "description": "Collection of rental listings"
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: listings
+    // Fields:
+    //   - title: string (required, 5-100 chars)
+    //   - description: string (optional, < 2000 chars)
+    //   - price: number (required, positive)
+    //   - location: string (required)
+    //   - address: string (required)
+    //   - type: string (required, ['room', 'house', 'apartment'])
+    //   - images: list (required, < 10 items)
+    //   - amenities: list (required, < 20 items)
+    //   - landlordId: string (required, immutable)
+    //   - createdAt: number (required, immutable)
+    //   - area: number (required, positive)
+    //   - contactPhone: string (required)
+    //
+    // Collection: users
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - displayName: string (required)
+    //   - email: string (required, immutable)
+    //   - role: string (required, ['tenant', 'landlord', 'admin'])
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "phanhoangphuc0311@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidListing(data) {
+      return data.title is string && data.title.size() >= 5 && data.title.size() <= 100 &&
+             data.price is number && data.price > 0 &&
+             data.type in ['room', 'house', 'apartment'] &&
+             data.images is list && data.images.size() <= 10 &&
+             data.area is number && data.area > 0;
+    }
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string &&
+             data.role in ['tenant', 'landlord', 'admin'];
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role != 'admin';
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role;
+      allow write: if isAdmin();
+    }
+
+    match /listings/{listingId} {
+      allow read: if true; // Publicly readable
+      allow create: if isAuthenticated() && isValidListing(request.resource.data) && request.resource.data.landlordId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.landlordId == request.auth.uid && isValidListing(request.resource.data) && request.resource.data.landlordId == resource.data.landlordId;
+      allow delete: if isAuthenticated() && (resource.data.landlordId == request.auth.uid || isAdmin());
+    }
+  }
+}
